@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy policy · zeile",
+  title: "zeile: privacy policy",
   description:
     "How zeile encrypts drawings and handles pairing data and device information using Apple CloudKit.",
   alternates: { canonical: "/privacy" },

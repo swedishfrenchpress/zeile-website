@@ -2,22 +2,14 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { Drawing } from "@/components/mockups/drawings";
-import type { SampleNote } from "@/lib/config";
-import { easeOutCubic, easeOutQuart } from "@/lib/animation";
 import { cn } from "@/lib/utils";
-import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 
 /**
- * A pixel-faithful CSS recreation of the zeile home-screen widget — the
- * app's "front door" (ZeileWidgetView). Blush widget paper, a soft rose
- * bloom in the top-left by the heart, "♥ from <name>" in the rounded voice,
- * and the note (text or drawing) as the hero. The sender heart pops once
- * when an animated widget first appears, then stays still.
- *
- * The card itself never moves or re-mounts: arriving notes crossfade in
- * place inside a fixed-height body, so cycling causes zero layout shift.
+ * A CSS recreation of the zeile Home Screen widget (ZeileWidgetView): blush
+ * paper, a soft rose bloom by the heart, "from <name>" in the rounded voice,
+ * and the drawing on its white card. The heart pops once when an animated
+ * widget arrives; the card itself never changes size.
  */
 
 export function HeartMark({ className }: { className?: string }) {
@@ -34,11 +26,12 @@ export function HeartMark({ className }: { className?: string }) {
 }
 
 interface WidgetCardProps {
-  note: SampleNote;
   sender: string;
+  /** when it arrived; left out while nothing has */
+  timestamp?: string | null;
   /** a live drawing (e.g. the visitor's own strokes) on the white card */
   art?: ReactNode;
-  /** optional real drawing export, rendered on the widget's white note card */
+  /** a real drawing export, used when there is no `art` */
   image?: {
     src: string;
     srcDark?: string;
@@ -47,31 +40,22 @@ interface WidgetCardProps {
     width: number;
     height: number;
   };
-  /** hide the sender row when the card is used only as a note preview */
-  showSenderMark?: boolean;
-  /** hide the received time for static marketing examples */
-  showTimestamp?: boolean;
   size?: "small" | "medium";
-  /** play arrival animations (crossfade, word stagger, self-drawing ink) */
+  /** pop the heart as the widget arrives */
   animate?: boolean;
   className?: string;
 }
 
 export function WidgetCard({
-  note,
   sender,
+  timestamp,
   art,
   image,
-  showSenderMark = true,
-  showTimestamp = true,
   size = "medium",
   animate = false,
   className,
 }: WidgetCardProps) {
   const compact = size === "small";
-  const showHeader = showSenderMark || showTimestamp;
-  const words = note.text?.split(" ") ?? [];
-  const noteKey = image?.src ?? (note.type === "text" ? note.text : note.doodle);
 
   const body = art ? (
     <div className="flex aspect-square h-full max-h-full items-center justify-center overflow-hidden rounded-[12px] border border-border bg-canvas-white">
@@ -103,45 +87,7 @@ export function WidgetCard({
           />
         )}
       </div>
-    ) : note.type === "text" ? (
-      <p
-        className={cn(
-          "text-foreground",
-          compact
-            ? "font-display text-[15px] font-semibold leading-snug"
-            : "type-subhead"
-        )}
-      >
-        {animate
-          ? words.map((word, i) => (
-              <m.span
-                key={`${word}-${i}`}
-                className="inline-block whitespace-pre"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.3,
-                  ease: easeOutQuart,
-                  delay: 0.2 + i * 0.06,
-                }}
-              >
-                {word}
-                {i < words.length - 1 ? " " : ""}
-              </m.span>
-            ))
-          : note.text}
-      </p>
-    ) : (
-      // drawings keep their white-composited card, hairline-framed,
-      // so ink reads in light and dark alike
-      <div className="flex aspect-square h-full max-h-full items-center justify-center rounded-[12px] border border-border bg-canvas-white p-2">
-        <Drawing
-          name={note.doodle ?? "flower"}
-          animate={animate}
-          className="h-full w-auto"
-        />
-      </div>
-    );
+    ) : null;
 
   return (
     <div
@@ -164,73 +110,48 @@ export function WidgetCard({
       />
 
       <div className="relative flex h-full flex-col">
-        {showHeader && (
-          <div className={cn("flex items-center gap-1.5", compact && "gap-1")}>
-            {showSenderMark && (
-              <>
-                <m.span
-                  className="inline-flex shrink-0 text-primary"
-                  initial={animate ? { scale: 0 } : false}
-                  animate={{ scale: 1 }}
-                  transition={
-                    animate
-                      ? {
-                          type: "spring",
-                          bounce: 0.45,
-                          duration: 0.5,
-                          delay: 0.15,
-                        }
-                      : { duration: 0 }
-                  }
-                >
-                  <HeartMark className={compact ? "size-3" : "size-3.5"} />
-                </m.span>
-                <span
-                  className={cn(
-                    "min-w-0 truncate font-display font-bold text-primary",
-                    compact ? "text-xs" : "text-sm"
-                  )}
-                >
-                  from {sender}
-                </span>
-              </>
+        <div className={cn("flex items-center gap-1.5", compact && "gap-1")}>
+          <m.span
+            className="inline-flex shrink-0 text-primary"
+            initial={animate ? { opacity: 0, transform: "scale(0.8)" } : false}
+            animate={{ opacity: 1, transform: "scale(1)" }}
+            transition={
+              animate
+                ? { type: "spring", bounce: 0.25, duration: 0.4, delay: 0.15 }
+                : { duration: 0 }
+            }
+          >
+            <HeartMark className={compact ? "size-3" : "size-3.5"} />
+          </m.span>
+          <span
+            className={cn(
+              "min-w-0 truncate font-display font-bold text-primary",
+              compact ? "text-xs" : "text-sm"
             )}
-            {showTimestamp && (
-              <span
-                className={cn(
-                  "ml-auto shrink-0 whitespace-nowrap pl-2 font-medium text-muted-foreground",
-                  compact ? "text-[10px]" : "text-xs"
-                )}
-              >
-                {note.timestamp}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* fixed-height stage: notes crossfade in place, never reflow */}
-        <div
-          className={cn(
-            "relative flex-1",
-            showHeader && (compact ? "mt-2" : "mt-3")
-          )}
-        >
-          <AnimatePresence initial={false}>
-            <m.div
-              key={noteKey}
+          >
+            from {sender}
+          </span>
+          {timestamp && (
+            <span
               className={cn(
-                "absolute inset-0 flex items-center",
-                (image || (note.type === "doodle" && !compact)) &&
-                  "justify-center"
+                "ml-auto shrink-0 whitespace-nowrap pl-2 font-medium text-muted-foreground",
+                compact ? "text-[10px]" : "text-xs"
               )}
-              initial={animate ? { opacity: 0 } : false}
-              animate={{ opacity: 1 }}
-              exit={animate ? { opacity: 0 } : undefined}
-              transition={{ duration: 0.4, ease: easeOutCubic }}
             >
-              {body}
-            </m.div>
-          </AnimatePresence>
+              {timestamp}
+            </span>
+          )}
+        </div>
+
+        <div className={cn("relative flex-1", compact ? "mt-2" : "mt-3")}>
+          <div
+            className={cn(
+              "absolute inset-0 flex items-center",
+              image && "justify-center"
+            )}
+          >
+            {body}
+          </div>
         </div>
       </div>
     </div>

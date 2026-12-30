@@ -1,6 +1,4 @@
-"use client";
-
-import { ScreenshotPlaceholder } from "@/components/mockups/screenshot-placeholder";
+import Image from "next/image";
 import { Section } from "@/components/section";
 import { siteConfig } from "@/lib/config";
 import { cn } from "@/lib/utils";
@@ -38,41 +36,46 @@ function SealedEnvelope({ className }: { className?: string }) {
   );
 }
 
-/** Audience of one: no feed, the History wall, and the one privacy line. */
+/** Audience of one: real drawings from a History wall, and the privacy line. */
 export function MadeForTwo() {
-  const { title, content, privacy, screenshot } = siteConfig.madeForTwo;
+  const { title, content, privacy, drawings } = siteConfig.madeForTwo;
 
   return (
-    <Section
-      id="made-for-two"
-      variant="editorial"
-      hideHeader
-      className="container-page px-6 py-[var(--section-y-base)] lg:px-10"
-    >
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-20">
+    <Section id="made-for-two">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] lg:gap-20">
         <div className="max-w-[36rem]">
-          <h2 className="type-display-2 text-balance text-foreground">
-            {title}
-          </h2>
-          <p className="mt-6 type-lead text-foreground/75">{content}</p>
+          <h2 className="type-display-2 text-foreground">{title}</h2>
+          <p className="mt-5 type-lead text-foreground/75">{content}</p>
 
-          <div className="mt-10 flex items-start gap-4 rounded-[20px] border border-rose-hairline bg-widget-paper p-5 shadow-[var(--paper-shadow)] sm:p-6">
-            <SealedEnvelope className="mt-1 h-8 w-11 shrink-0" />
-            <div className="min-w-0">
-              <p className="type-subhead text-foreground">
+          <div className="mt-8 flex items-start gap-4 border-t border-border pt-8">
+            <SealedEnvelope className="mt-0.5 h-7 w-10 shrink-0" />
+            <p className="type-body-lg text-foreground/75">
+              <strong className="font-semibold text-foreground">
                 {privacy.title}
-              </p>
-              <p className="mt-1.5 type-body-lg text-foreground/70">
-                {privacy.description}
-              </p>
-            </div>
+              </strong>{" "}
+              {privacy.description}
+            </p>
           </div>
         </div>
 
-        <ScreenshotPlaceholder
-          screenshot={screenshot}
-          className="mx-auto max-w-[290px] rotate-1 shadow-[var(--paper-shadow)] lg:max-w-[320px]"
-        />
+        <ul className="grid grid-cols-3 gap-2 sm:gap-4">
+          {drawings.map((drawing) => (
+            <li
+              key={drawing.src}
+              className="overflow-hidden rounded-[14px] border border-border sm:rounded-note"
+            >
+              <Image
+                src={drawing.src}
+                alt={drawing.alt}
+                width={508}
+                height={508}
+                sizes="(min-width: 1024px) 210px, 31vw"
+                className="aspect-square h-auto w-full"
+                draggable={false}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </Section>
   );

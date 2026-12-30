@@ -4,23 +4,12 @@ import { siteConfig } from "@/lib/config";
 
 export function FAQ() {
   return (
-    <Section
-      id="faq"
-      variant="editorial"
-      hideHeader
-      className="container-page px-6 py-[var(--section-y-tight)] lg:px-10"
-    >
-      <div className="mx-auto max-w-3xl">
-        <h2 className="mb-10 type-display-2 text-foreground">
-          Questions, answered.
-        </h2>
-        <div className="flex flex-col gap-3">
+    <Section id="faq">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)] lg:gap-20">
+        <h2 className="type-display-2 text-foreground">Questions, answered.</h2>
+        <div className="border-t border-border">
           {siteConfig.faqs.map((faq) => (
-            <AccordionItem
-              key={faq.question}
-              question={faq.question}
-              className="note-surface border-b-0 px-6"
-            >
+            <AccordionItem key={faq.question} question={faq.question}>
               {faq.answer}
             </AccordionItem>
           ))}

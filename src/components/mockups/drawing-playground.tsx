@@ -2,10 +2,9 @@
 
 import { WidgetCard } from "@/components/mockups/widget-card";
 import { easeOutQuart } from "@/lib/animation";
+import { siteConfig } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { useHydratedReducedMotion } from "@/lib/use-hydrated-reduced-motion";
-import { Eraser, RotateCcw, Trash2 } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import {
   useEffect,
@@ -14,6 +13,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 
 const VIEWBOX_SIZE = 100;
@@ -54,18 +54,8 @@ interface Stroke {
   points: Point[];
 }
 
-interface DrawingNotePlaygroundProps {
-  promptLabel: string;
-  canvasPlaceholder: string;
-  canvasTouchPlaceholder: string;
-  localDisclosure: string;
-  landingCaption: string;
-  inkLabel: string;
-  brushLabel: string;
-  eraserLabel: string;
-  undoLabel: string;
-  clearLabel: string;
-}
+const TOOL_BUTTON_CLASS =
+  "inline-flex h-11 items-center rounded-full px-3.5 text-sm font-semibold transition-[color,background-color,opacity,scale] duration-[160ms] ease-out-quart active:scale-95 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-35";
 
 function pointFromPointer(
   clientX: number,
@@ -118,18 +108,30 @@ function DrawingStrokes({ strokes }: { strokes: Stroke[] }) {
   ));
 }
 
-export function DrawingNotePlayground({
-  promptLabel,
-  canvasPlaceholder,
-  canvasTouchPlaceholder,
-  localDisclosure,
-  landingCaption,
-  inkLabel,
-  brushLabel,
-  eraserLabel,
-  undoLabel,
-  clearLabel,
-}: DrawingNotePlaygroundProps) {
+/**
+ * A canvas to draw on and a widget the drawing lands on. The heading and the
+ * download button are passed in so they can sit beside the canvas on a wide
+ * screen, and above and below it on a phone.
+ */
+export function DrawingPlayground({
+  heading,
+  download,
+}: {
+  heading: ReactNode;
+  download: ReactNode;
+}) {
+  const {
+    canvasPlaceholder,
+    canvasTouchPlaceholder,
+    localDisclosure,
+    waitingCaption,
+    landingCaption,
+    inkLabel,
+    brushLabel,
+    eraserLabel,
+    undoLabel,
+    clearLabel,
+  } = siteConfig.finalCta;
   const reduceMotion = useHydratedReducedMotion();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [ink, setInk] = useState<string>(INKS[0].value);
@@ -183,11 +185,8 @@ export function DrawingNotePlayground({
 
   const startStroke = (event: PointerEvent<SVGSVGElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.pointerType !== "mouse" && !touchArmed) {
-      // the first tap only arms the canvas; the next touch draws
-      setTouchArmed(true);
-      return;
-    }
+    // until a tap arms the canvas, a touch here may be the start of a scroll
+    if (event.pointerType !== "mouse" && !touchArmed) return;
     if (tool === "eraser" && strokes.length === 0) return;
     cancelLanding();
 
@@ -270,15 +269,14 @@ export function DrawingNotePlayground({
     !INKS.some((preset) => preset.value.toLowerCase() === ink.toLowerCase());
 
   return (
-    <div className="relative w-full text-left">
-      <div className="mx-auto flex w-full max-w-[500px] min-w-0 flex-col gap-4">
-        <h3 className="type-subhead text-foreground">{promptLabel}</h3>
+    <div className="grid gap-x-16 gap-y-10 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+      <div className="lg:self-end">{heading}</div>
 
+      <div className="mx-auto flex w-full max-w-[500px] min-w-0 flex-col gap-3 lg:row-span-2 lg:mr-0">
         <div
           className={cn(
-            "relative aspect-square overflow-hidden rounded-note border border-rose-hairline bg-canvas-white shadow-[var(--paper-shadow)] focus-within:border-primary focus-within:shadow-[var(--paper-shadow),0_0_16px_0_var(--rose-glow)]",
-            touchArmed &&
-              "border-primary shadow-[var(--paper-shadow),0_0_16px_0_var(--rose-glow)]"
+            "relative aspect-square overflow-hidden rounded-note border border-rose-hairline bg-canvas-white shadow-[var(--paper-shadow)] transition-[border-color] duration-[160ms] focus-within:border-primary",
+            touchArmed && "border-primary"
           )}
         >
           <svg
@@ -288,13 +286,17 @@ export function DrawingNotePlayground({
             aria-describedby="drawing-canvas-help"
             tabIndex={0}
             viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
+            // a click only follows a real tap, never a scroll that began here
+            onClick={() => {
+              if (coarsePointer) setTouchArmed(true);
+            }}
             onPointerDown={startStroke}
             onPointerMove={continueStroke}
             onPointerUp={finishStroke}
             onPointerCancel={finishStroke}
             onKeyDown={handleCanvasKeyDown}
             className={cn(
-              "absolute inset-0 z-10 h-full w-full select-none outline-none",
+              "absolute inset-0 z-10 h-full w-full select-none outline-none [-webkit-touch-callout:none]",
               touchArmed ? "touch-none" : "touch-pan-y",
               tool === "eraser" ? "cursor-cell" : "cursor-crosshair"
             )}
@@ -320,92 +322,84 @@ export function DrawingNotePlayground({
           </span>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <span className="type-label text-muted-foreground">{inkLabel}</span>
-          <div
-            role="group"
-            aria-label={inkLabel}
-            className={cn(
-              "grid grid-cols-5 gap-1 sm:grid-cols-9",
-              tool === "eraser" && "opacity-45"
-            )}
-          >
-            {INKS.map((preset) => {
-              const selected =
-                tool === "pen" &&
-                preset.value.toLowerCase() === ink.toLowerCase();
-              return (
-                <button
-                  key={preset.value}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={preset.name}
-                  onClick={() => selectInk(preset.value)}
-                  className="group inline-flex min-h-11 items-center justify-center rounded-full"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-6 rounded-full border border-foreground/15 transition-transform dark:border-foreground/40 duration-200 ease-out-quart group-hover:scale-110 motion-reduce:transition-none",
-                      selected &&
-                        "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"
-                    )}
-                    style={{ backgroundColor: preset.value }}
-                  />
-                </button>
-              );
-            })}
+        <div
+          role="group"
+          aria-label={inkLabel}
+          className={cn(
+            "grid grid-cols-9 transition-opacity duration-[160ms]",
+            tool === "eraser" && "opacity-45"
+          )}
+        >
+          {INKS.map((preset) => {
+            const selected =
+              tool === "pen" &&
+              preset.value.toLowerCase() === ink.toLowerCase();
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                aria-pressed={selected}
+                aria-label={preset.name}
+                onClick={() => selectInk(preset.value)}
+                className="group inline-flex min-h-11 items-center justify-center rounded-full"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-6 rounded-full border border-foreground/15 transition-[scale] duration-[160ms] ease-out-quart group-active:scale-90 motion-reduce:transition-none dark:border-foreground/40",
+                    selected &&
+                      "ring-2 ring-ring ring-offset-2 ring-offset-background"
+                  )}
+                  style={{ backgroundColor: preset.value }}
+                />
+              </button>
+            );
+          })}
 
-            <label
+          <label className="relative inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full">
+            <span
+              aria-hidden="true"
               className={cn(
-                "relative inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full",
+                "flex size-6 items-center justify-center rounded-full bg-[conic-gradient(#e63836,#f6c344,#2e943d,#25a9d9,#2663eb,#7d3bed,#e63836)]",
                 customInkSelected &&
-                  "after:pointer-events-none after:absolute after:size-9 after:rounded-full after:ring-2 after:ring-ring after:ring-offset-2 after:ring-offset-background"
+                  "ring-2 ring-ring ring-offset-2 ring-offset-background"
               )}
             >
               <span
-                aria-hidden="true"
-                className="relative flex size-7 items-center justify-center rounded-full bg-[conic-gradient(#e63836,#f6c344,#2e943d,#25a9d9,#2663eb,#7d3bed,#e63836)]"
-              >
-                <span
-                  className="size-4 rounded-full border border-white/50"
-                  style={{ backgroundColor: ink }}
-                />
-              </span>
-              <input
-                type="color"
-                value={ink}
-                onChange={(event) => selectInk(event.target.value)}
-                aria-label="Color wheel. Pick any color"
-                className="absolute inset-0 cursor-pointer opacity-0"
+                className="size-3 rounded-full border border-white/50"
+                style={{ backgroundColor: ink }}
               />
-            </label>
-          </div>
+            </span>
+            <input
+              type="color"
+              value={ink}
+              onChange={(event) => selectInk(event.target.value)}
+              aria-label="Color wheel. Pick any color"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
         </div>
 
-        <div className="flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center"
-          >
-            {tool === "pen" ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex min-w-[190px] flex-1 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center"
+            >
               <span
-                className="rounded-full ring-1 ring-foreground/15 dark:ring-foreground/40"
+                className={cn(
+                  "rounded-full",
+                  tool === "pen"
+                    ? "ring-1 ring-foreground/15 dark:ring-foreground/40"
+                    : "border-2 border-foreground"
+                )}
                 style={{
                   width: previewDotSize,
                   height: previewDotSize,
-                  backgroundColor: ink,
+                  backgroundColor: tool === "pen" ? ink : undefined,
                 }}
               />
-            ) : (
-              <span
-                className="rounded-full border-2 border-foreground"
-                style={{ width: previewDotSize, height: previewDotSize }}
-              />
-            )}
-          </span>
-          <label className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-2">
-            <span className="sr-only">{brushLabel}</span>
+            </span>
             <input
               type="range"
               min={MIN_BRUSH_WIDTH}
@@ -413,94 +407,94 @@ export function DrawingNotePlayground({
               step={1}
               value={brushWidth}
               onChange={(event) => setBrushWidth(Number(event.target.value))}
-              aria-label={tool === "eraser" ? `${eraserLabel} size` : brushLabel}
+              aria-label={
+                tool === "eraser" ? `${eraserLabel} size` : brushLabel
+              }
               aria-valuetext={`${brushWidth} points`}
-              className="w-full cursor-pointer accent-primary"
+              className="h-11 w-full min-w-0 cursor-pointer accent-primary"
             />
-          </label>
+          </div>
+
+          <div className="-mx-2 flex items-center">
+            <button
+              type="button"
+              aria-pressed={tool === "eraser"}
+              onClick={() =>
+                setTool((current) => (current === "eraser" ? "pen" : "eraser"))
+              }
+              className={cn(
+                TOOL_BUTTON_CLASS,
+                tool === "eraser"
+                  ? "bg-rose-wash text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {eraserLabel}
+            </button>
+            <button
+              type="button"
+              onClick={undo}
+              disabled={strokes.length === 0}
+              className={cn(
+                TOOL_BUTTON_CLASS,
+                "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {undoLabel}
+            </button>
+            <button
+              type="button"
+              onClick={clear}
+              disabled={strokes.length === 0}
+              className={cn(
+                TOOL_BUTTON_CLASS,
+                "text-muted-foreground hover:text-destructive"
+              )}
+            >
+              {clearLabel}
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={tool === "eraser"}
-            onClick={() =>
-              setTool((current) => (current === "eraser" ? "pen" : "eraser"))
+        <p className="type-caption text-muted-foreground">{localDisclosure}</p>
+      </div>
+
+      <div className="flex flex-col gap-10">
+        {/* Always in place, so nothing on the page moves when a drawing lands. */}
+        <div className="flex items-center gap-5">
+          <WidgetCard
+            timestamp={showLanding ? landedAt : null}
+            sender="you"
+            size="small"
+            art={
+              showLanding ? (
+                <m.svg
+                  aria-hidden="true"
+                  viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
+                  className="h-full w-full"
+                  initial={reduceMotion ? false : { opacity: 0, transform: "scale(0.94)" }}
+                  animate={{ opacity: 1, transform: "scale(1)" }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.4,
+                    ease: easeOutQuart,
+                  }}
+                >
+                  <DrawingStrokes strokes={strokes} />
+                </m.svg>
+              ) : (
+                <span className="h-full w-full" />
+              )
             }
-            className={cn(
-              "inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
-              tool === "eraser"
-                ? "bg-rose-wash text-primary"
-                : "bg-foreground/5 text-muted-foreground hover:text-foreground"
-            )}
+            className="w-40 shrink-0 text-left sm:w-44"
+          />
+          <p
+            aria-live="polite"
+            className="max-w-[18ch] type-subhead text-foreground"
           >
-            <Eraser className="size-4" aria-hidden="true" />
-            {eraserLabel}
-          </button>
-          <button
-            type="button"
-            onClick={undo}
-            disabled={strokes.length === 0}
-            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
-            aria-label={undoLabel}
-            title={undoLabel}
-          >
-            <RotateCcw className="size-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={clear}
-            disabled={strokes.length === 0}
-            className="ml-auto inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-30"
-            aria-label={clearLabel}
-            title={clearLabel}
-          >
-            <Trash2 className="size-5" aria-hidden="true" />
-          </button>
+            {showLanding ? landingCaption : waitingCaption}
+          </p>
         </div>
-
-        <div className="flex flex-col gap-2">
-          <p className="type-caption text-muted-foreground">{localDisclosure}</p>
-          <AnimatePresence initial={false}>
-            {showLanding ? (
-              <m.div
-                key="landing"
-                aria-live="polite"
-                initial={
-                  reduceMotion ? false : { opacity: 0, y: 28, rotate: 4 }
-                }
-                animate={{ opacity: 1, y: 0, rotate: -2 }}
-                exit={
-                  reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, rotate: 0 }
-                }
-                transition={{
-                  duration: reduceMotion ? 0 : 0.6,
-                  ease: easeOutQuart,
-                }}
-                className="mt-3 flex items-center gap-5"
-              >
-                <WidgetCard
-                  note={{ type: "doodle", timestamp: landedAt ?? "" }}
-                  sender="you"
-                  size="small"
-                  art={
-                    <svg
-                      aria-hidden="true"
-                      viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
-                      className="h-full w-full"
-                    >
-                      <DrawingStrokes strokes={strokes} />
-                    </svg>
-                  }
-                  className="w-36 shrink-0 text-left sm:w-40"
-                />
-                <p className="type-subhead max-w-[22ch] text-balance text-foreground">
-                  {landingCaption}
-                </p>
-              </m.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
+        {download}
       </div>
     </div>
   );

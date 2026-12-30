@@ -82,8 +82,7 @@
   line-height: 1.65;
   text-wrap: pretty;
 }
-/* Pairing codes only — the app's lone fixed-size display element
-   (SF Mono bold, wide tracking). */
+
 /* Small reassurance and meta lines: the note under the App Store badge, the
    canvas disclosure, "Last updated", the copyright. */
 @utility type-caption {
@@ -94,41 +93,10 @@
   text-wrap: pretty;
 }
 
-@utility type-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.01em;
-  text-transform: lowercase;
-}
-
 @utility type-button {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0;
-}
-
-/* The signature surface: opaque warm note paper + a 7% rose wash + a soft
-   rose hairline + the one allowed shadow. Never translucent (the app's
-   anti-glassmorphism rule) — the only glass on the whole site is the
-   pairing code chip. */
-@utility note-surface {
-  background-color: var(--paper);
-  background-image: linear-gradient(var(--rose-wash), var(--rose-wash));
-  border: 1px solid var(--rose-hairline);
-  border-radius: var(--radius-note);
-  box-shadow: var(--paper-shadow);
-}
-
-/* Focused note paper — the full 2px rose ring + warm glow ("you're writing"). */
-@utility note-surface-focus {
-  background-color: var(--paper);
-  background-image: linear-gradient(var(--rose-wash), var(--rose-wash));
-  border: 2px solid var(--rose);
-  border-radius: var(--radius-note);
-  box-shadow:
-    var(--paper-shadow),
-    0 0 16px 0 var(--rose-glow);
 }
 
 /* zeile light — warm note paper. One committed accent (zeile Rose) owns every
@@ -166,22 +134,8 @@
   --rose-hairline: color-mix(in srgb, var(--rose) 22%, transparent);
   --rose-glow: color-mix(in srgb, var(--rose) 18%, transparent);
   --paper-shadow: 0 4px 10px rgb(0 0 0 / 0.06);
-  /* Drawing inks — fixed on the white canvas (the app's PencilKit palette)… */
-  --ink-charcoal: #1c1c1f;
-  --ink-red: #e63836;
-  --ink-orange: #f2851a;
-  --ink-green: #2e943d;
-  --ink-blue: #2663eb;
-  --ink-purple: #7d3bed;
-  /* …but the page-margin doodles sit on the page ground, so they get an
-     adaptive pair per hue (chosen, not frozen — same rule as the identity
-     colors). Light theme: the canvas inks as-is. */
+  /* the pen line on the toast and the footer cat */
   --doodle-charcoal: #1c1c1f;
-  --doodle-red: #e63836;
-  --doodle-orange: #f2851a;
-  --doodle-green: #2e943d;
-  --doodle-blue: #2663eb;
-  --doodle-purple: #7d3bed;
 }
 
 /* zeile dark — the same warmth after lights-out: rose brightens to #FB5481,
@@ -217,19 +171,7 @@
   --rose-hairline: color-mix(in srgb, var(--rose) 26%, transparent);
   --rose-glow: color-mix(in srgb, var(--rose) 22%, transparent);
   --paper-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
-  --ink-charcoal: #1c1c1f;
-  --ink-red: #e63836;
-  --ink-orange: #f2851a;
-  --ink-green: #2e943d;
-  --ink-blue: #2663eb;
-  --ink-purple: #7d3bed;
-  /* Doodles brighten so low-opacity ink still reads on the dark ground. */
   --doodle-charcoal: #cfc8c9;
-  --doodle-red: #ff5d5b;
-  --doodle-orange: #ffa149;
-  --doodle-green: #4fbf60;
-  --doodle-blue: #5c8dff;
-  --doodle-purple: #a276ff;
 }
 
 @theme inline {
@@ -276,15 +218,16 @@
 
   --max-container-width: 1200px;
 
-  --section-y-tight: clamp(4rem, 8vw, 6rem);
-  --section-y-base: clamp(6rem, 12vw, 10rem);
-  --section-y-wide: clamp(8rem, 16vw, 14rem);
+  --section-y-tight: clamp(3.5rem, 6vw, 5rem);
+  --section-y-base: clamp(4rem, 7vw, 6rem);
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 html {
   scroll-behavior: smooth;
+  /* anchors land below the sticky header */
+  scroll-padding-top: 5rem;
   /* overscroll/rubber-band areas match the page ground */
   background: var(--background);
 }
@@ -293,12 +236,9 @@ body {
   position: relative;
   padding-right: env(safe-area-inset-right);
   padding-left: env(safe-area-inset-left);
-  /* Flat warm ground — depth comes from opaque paper surfaces and per-
-     masthead rose ambient radials (in the hero/footer), never from a
-     page-wide gradient. */
+  /* Flat warm ground. Depth comes from the paper surfaces alone. */
   background: var(--background);
   color: var(--foreground);
-  /* drifting margin doodles must never create a horizontal scrollbar */
   overflow-x: clip;
   font-family: var(--font-sans);
   font-feature-settings: "kern";
@@ -308,34 +248,18 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle grain — paper tooth across the whole page. It keeps the flat warm
-   ground reading as stationery rather than a blank app screen. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  pointer-events: none;
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-}
-
-/* Belt-and-braces: any animation that slips past a useReducedMotion()
-   gate (third-party libs, CSS-driven loops) still resolves instantly. */
+/* Belt-and-braces for anything that slips past a useReducedMotion() gate:
+   nothing moves or resizes, while color and opacity still fade, because those
+   help people follow a change. */
 @media (prefers-reduced-motion: reduce) {
-  .blur-reveal {
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
-
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      opacity !important;
     scroll-behavior: auto !important;
   }
 }
@@ -354,6 +278,29 @@ body::before {
 
   p {
     text-wrap: pretty;
+  }
+
+  /* Controls, not content: no waiting for a double tap, and a long press
+     doesn't select the label. */
+  a,
+  button,
+  summary,
+  label,
+  input {
+    touch-action: manipulation;
+  }
+
+  button,
+  summary {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Touch has no hover, so anything tappable without its own press state dims
+     the moment a finger lands. */
+  :where(a, button, summary):not([class*="active:"]):active {
+    opacity: 0.6;
   }
 }
 
@@ -381,18 +328,20 @@ body::before {
     interpolate-size: allow-keywords;
   }
 
+  /* closing is quicker than opening: the reader is already done with it */
   details.accordion-item::details-content {
     block-size: 0;
     overflow: hidden;
     opacity: 0;
     transition:
-      block-size 320ms cubic-bezier(0.25, 1, 0.5, 1),
-      opacity 240ms cubic-bezier(0.25, 1, 0.5, 1),
-      content-visibility 320ms allow-discrete;
+      block-size 180ms var(--ease-out-quart),
+      opacity 140ms var(--ease-out-quart),
+      content-visibility 180ms allow-discrete;
   }
 
   details.accordion-item[open]::details-content {
     block-size: auto;
     opacity: 1;
+    transition-duration: 240ms, 200ms, 240ms;
   }
 }

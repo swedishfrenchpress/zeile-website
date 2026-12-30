@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { DrawingName } from "@/components/mockups/drawings";
 import type { DrawingVideoConfig } from "@/components/mockups/drawing-video";
 import type { HomeScreenVideoConfig } from "@/components/mockups/home-screen-video";
 
-export const APP_STORE_URL =
-  "https://apps.apple.com/app/zeile/id6784477876";
+export const APP_STORE_ID = "6784477876";
+export const APP_STORE_URL = `https://apps.apple.com/app/zeile/id${APP_STORE_ID}`;
+
+/** The page ground (--background), repeated for the browser bars: meta tags can't read CSS. */
+export const THEME_COLORS = { light: "#fdfbfc", dark: "#161314" };
 
 const links = {
   appStore: APP_STORE_URL,
@@ -14,34 +16,17 @@ const links = {
   privacy: "/privacy",
 };
 
-/** A drawing as it appears on the widget mockups. */
-export interface SampleNote {
-  type: "text" | "doodle";
-  text?: string;
-  /** which drawing to render (see mockups/drawings) */
-  doodle?: DrawingName;
-  timestamp: string;
-}
-
-/** A text + media section (see FeatureHighlight). */
-export interface FeatureHighlightItem {
-  title: string;
-  description: string;
-  media: "widget" | "drawing";
-  direction: "ltr" | "rtl";
-  /** when present (and motion allowed), the widget mockup becomes this video */
-  video?: HomeScreenVideoConfig;
-}
-
 export const siteConfig = {
   name: "zeile",
   description: "Leave a little mark.",
   tagline:
     "zeile pairs you with one person. Draw something small, and it lands right on their Home Screen.",
   url: "https://www.zeileapp.com",
-  cta: "Get zeile.",
+  cta: "Get zeile",
   /** the reassurance that sits under every App Store badge */
   ctaNote: "Free. You both need it, on iPhone or iPad.",
+  /** beside the QR code that desktop visitors scan */
+  qrNote: "Scan with your iPhone",
   keywords: [
     "zeile",
     "widget",
@@ -56,12 +41,12 @@ export const siteConfig = {
   hero: {
     headline: "Leave a little mark.",
     drawingVideo: {
-      light: { src: "/videos/drawing-light.mp4" },
-      dark: { src: "/videos/drawing-dark.mp4" },
-      poster: "/images/screens/drawing-light-poster.jpg",
-      posterDark: "/images/screens/drawing-dark-poster.jpg",
-      finalPoster: "/images/screens/drawing-light-final-poster.png",
-      finalPosterDark: "/images/screens/drawing-dark-final-poster.png",
+      light: { src: "/videos/send-light.mp4" },
+      dark: { src: "/videos/send-dark.mp4" },
+      poster: "/images/screens/send-light-start.jpg",
+      posterDark: "/images/screens/send-dark-start.jpg",
+      finalPoster: "/images/screens/send-light-end.jpg",
+      finalPosterDark: "/images/screens/send-dark-end.jpg",
       alt: "A screen recording of drawing and sending a doodle in zeile",
     } satisfies DrawingVideoConfig,
     finalWidgetImage: {
@@ -75,55 +60,64 @@ export const siteConfig = {
     /** the person whose drawings arrive on the living widget */
     sender: "Erik",
   },
-  featureHighlight: [
-    {
-      title: "Right there with your person.",
-      description:
-        "No app to open, no inbox to check. Your drawing shows up on your person’s widget the moment you send it.",
-      media: "widget" as const,
-      direction: "ltr" as const,
-      video: {
-        light: { src: "/videos/add-widget-light.mp4" },
-        dark: { src: "/videos/add-widget-dark.mp4" },
-        poster: "/videos/add-widget-light-poster.jpg",
-        posterDark: "/videos/add-widget-dark-poster.jpg",
-      },
-    },
-  ] satisfies FeatureHighlightItem[],
-  pairing: {
-    title: "One code. Two phones.",
+  widget: {
+    title: "Right there with your person.",
     description:
-      "Setup is quick. One of you creates a code, the other types it in, and you approve them. No account to make, no phone number, no contact list to share.",
-    sampleCode: "K7RM24QZ",
-    screenshot: {
-      src: "/images/screens/screen-pairing-light.png",
-      srcDark: "/images/screens/screen-pairing-dark.png",
-      alt: "The zeile pairing screen showing an 8-character code to share with your person",
-      ready: true,
-    },
-    onboardingVideo: {
-      light: { src: "/videos/pair-light-mode.mp4" },
-      dark: { src: "/videos/pair-dark-mode.mp4" },
-      poster: "/images/screens/pair-onboarding-light-poster.jpg",
-      posterDark: "/images/screens/pair-onboarding-dark-poster.jpg",
+      "Your drawing shows up on their widget as soon as you send it. They see it the next time they pick up their phone.",
+    video: {
+      light: { src: "/videos/add-widget-light.mp4" },
+      dark: { src: "/videos/add-widget-dark.mp4" },
+      poster: "/videos/add-widget-light-poster.jpg",
+      posterDark: "/videos/add-widget-dark-poster.jpg",
+      finalPoster: "/videos/add-widget-light-end.jpg",
+      finalPosterDark: "/videos/add-widget-dark-end.jpg",
+      alt: "Adding the zeile widget to an iPhone Home Screen, where their drawing appears",
+    } satisfies HomeScreenVideoConfig,
+  },
+  pairing: {
+    title: "Pair up with one code.",
+    description:
+      "One of you makes a code, the other types it in, and you approve them. You won’t need an account or a phone number.",
+    /** the same code on both sides of the handoff */
+    screens: [
+      {
+        caption: "Your phone",
+        src: "/images/screens/screen-pairing-light.png",
+        srcDark: "/images/screens/screen-pairing-dark.png",
+        alt: "zeile showing the pairing code K7RM24QZ, ready to share",
+      },
+      {
+        caption: "Their phone",
+        src: "/images/screens/pair-join-light.png",
+        srcDark: "/images/screens/pair-join-dark.png",
+        alt: "zeile on the other phone, with the same code typed in",
+      },
+    ],
+    /** the app needs two people, so the site helps bring in the second */
+    invite: {
+      label: "Send zeile to your person",
+      text: "Get zeile with me, so we can leave each other little drawings.",
+      copied: "Link copied. Send it to them.",
     },
   },
-  /** the audience-of-one beat: no feed, the History wall, and the privacy line */
+  /** the audience-of-one beat: real drawings from History, and the privacy line */
   madeForTwo: {
     title: "Made for two.",
     content:
-      "zeile is just you and your person. No feed, no followers, no likes or streaks to chase. Your recent drawings live in History, a little wall of the two of you.",
+      "You only ever draw for one person. Your recent drawings hang in History, a little wall of the two of you.",
     privacy: {
       title: "Only your person can open them.",
       description:
         "Drawings are encrypted on your phone. Not even zeile or Apple can see them.",
     },
-    screenshot: {
-      src: "/images/screens/history-wall-light.png",
-      srcDark: "/images/screens/history-wall-dark.png",
-      alt: "The zeile History screen: a wall of sent and received drawings",
-      ready: true,
-    },
+    drawings: [
+      { src: "/images/wall/cat-tulip.jpg", alt: "An orange cat beside a pink tulip" },
+      { src: "/images/wall/heart-eyes.jpg", alt: "Two eyes crying in front of a big heart" },
+      { src: "/images/wall/laptop-cat.jpg", alt: "A grey cat in glasses at a laptop" },
+      { src: "/images/wall/stretching-cat.jpg", alt: "A purple cat stretching on a blue cushion" },
+      { src: "/images/wall/hatching-chick.jpg", alt: "A chick hatching, with two hearts" },
+      { src: "/images/wall/paws-cat.jpg", alt: "A grey cat showing its pink paws" },
+    ],
   },
   faqs: [
     {
@@ -134,17 +128,17 @@ export const siteConfig = {
     {
       question: "Is zeile free?",
       answer:
-        "Yes, completely. zeile is free to download and free to use. There’s no premium version to upgrade to, no subscription, and nothing locked behind a paywall.",
+        "Yes. It’s free to download and free to use, and there’s nothing to upgrade to.",
     },
     {
       question: "How does pairing work?",
       answer:
-        "One of you creates an 8-character code, the other types it in, and you approve them. That’s the whole setup. A pair locks to exactly two devices, and you can unpair in Settings whenever you like.",
+        "One of you creates an 8-character code, the other types it in, and you approve them. A pair locks to exactly two devices, and you can unpair in Settings whenever you like.",
     },
     {
       question: "Is there an Android version?",
       answer:
-        "No, and I’d rather be honest about why. zeile syncs your drawings through iCloud and Apple’s CloudKit, and there’s no way to run that on Android. The other half of it: I’m just one person who built zeile on the side, and an Android version is more time and effort than I can take on right now. Sorry. I know that’s not the answer you were hoping for.",
+        "No, sorry. zeile sends your drawings through iCloud, which doesn’t run on Android, and it’s just me building this on the side.",
     },
     {
       question: "Are my drawings private?",
@@ -154,18 +148,16 @@ export const siteConfig = {
             Yes. Drawings are encrypted on your phone and can only be opened on
             your person’s. Not even zeile or Apple can see them. To deliver
             them, iCloud still sees your names, send times, and pair code.
-            There’s no feed, no public profile, and nothing to sign up for.
           </p>
           <p className="mt-3">
-            Want the full picture? Our{" "}
+            The{" "}
             <Link
               href={links.privacy}
               className="text-foreground underline decoration-primary decoration-2 underline-offset-4 transition-colors hover:text-primary"
             >
               privacy policy
             </Link>{" "}
-            explains exactly how zeile stores your data, how long drawings are
-            kept, and what the developer can access.
+            covers how your data is stored and how long drawings are kept.
           </p>
         </>
       ),
@@ -177,7 +169,7 @@ export const siteConfig = {
           The latest drawing from your person, shown with
           {" “♥ from "}
           <span className="font-semibold italic">their name</span>
-          {".” Everything you’ve both sent lives in History inside the app."}
+          {".” Recent drawings from both of you are in History, inside the app."}
         </>
       ),
     },
@@ -185,38 +177,26 @@ export const siteConfig = {
   finalCta: {
     title: "Go leave the first mark.",
     description:
-      "You’ve read this far, so there’s clearly someone in mind.\nMake the first move.",
-    promptLabel: "Draw a little something.",
+      "You probably have someone in mind. Draw them something here, then send the real thing.",
     canvasPlaceholder: "Draw a little doodle…",
     /** touch screens: the canvas waits for a tap so a thumb flick still scrolls */
     canvasTouchPlaceholder: "Tap here, then draw a little doodle…",
     localDisclosure: "Just a preview. Nothing leaves this page.",
+    waitingCaption: "Your drawing will land here.",
     landingCaption: "That’s how it lands on their Home Screen.",
     inkLabel: "Ink",
     brushLabel: "Brush size",
     eraserLabel: "Eraser",
-    undoLabel: "Undo last stroke",
-    clearLabel: "Clear drawing",
+    undoLabel: "Undo",
+    clearLabel: "Clear",
   },
   footer: {
-    tagline: "A tiny drawing goes a long way.",
-    attribution: "Made for exactly two people.",
     copyright: "© 2026 zeile",
-    columns: [
-      {
-        label: "the app",
-        links: [{ label: "Download on the App Store", href: links.appStore }],
-      },
-      {
-        label: "say hi",
-        links: [{ label: "contact", href: links.contact }],
-      },
-      {
-        label: "the details",
-        links: [{ label: "privacy policy", href: links.privacy }],
-      },
+    attribution: "Made for exactly two people.",
+    links: [
+      { label: "Download on the App Store", href: links.appStore },
+      { label: "Contact", href: links.contact },
+      { label: "Privacy policy", href: links.privacy },
     ],
   },
 };
-
-export type SiteConfig = typeof siteConfig;

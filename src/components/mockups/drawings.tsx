@@ -1,13 +1,8 @@
-"use client";
-
-import { easeOutCubic } from "@/lib/animation";
-import * as m from "framer-motion/m";
-
 /**
  * The note-drawing library — little scenes as they'd actually arrive from
  * someone's thumb on the app's canvas: someone blowing a kiss, a cat
- * mid-dance, an ice cream losing the battle with summer. Shared by the
- * hero widget and the drawing carousel.
+ * mid-dance, an ice cream losing the battle with summer. Used on the error
+ * and not-found pages.
  *
  * Hand-drawn recipe: wobbly control points that never quite mirror, and —
  * crucially — stroke widths that vary a lot within one drawing (a fat
@@ -322,12 +317,10 @@ export const DRAWINGS: Record<DrawingName, DrawingSpec> = {
 
 interface DrawingProps {
   name: DrawingName;
-  /** strokes draw themselves in (pathLength); false renders complete */
-  animate?: boolean;
   className?: string;
 }
 
-export function Drawing({ name, animate = false, className }: DrawingProps) {
+export function Drawing({ name, className }: DrawingProps) {
   const spec = DRAWINGS[name];
   return (
     <svg
@@ -338,32 +331,16 @@ export function Drawing({ name, animate = false, className }: DrawingProps) {
       className={className}
       style={{ transform: `rotate(${spec.tilt}deg)` }}
     >
-      {spec.paths.map((path, i) => {
-        const delay = 0.2 + i * 0.3;
-        return (
-          <m.path
-            key={i}
-            d={path.d}
-            stroke={path.color}
-            strokeWidth={path.w}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            // opacity flips on exactly when this stroke starts drawing —
-            // otherwise every pending subpath shows its round start-cap as
-            // a stray dot before the ink arrives
-            initial={animate ? { pathLength: 0, opacity: 0 } : false}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={
-              animate
-                ? {
-                    pathLength: { duration: 0.55, ease: easeOutCubic, delay },
-                    opacity: { duration: 0.01, delay },
-                  }
-                : { duration: 0 }
-            }
-          />
-        );
-      })}
+      {spec.paths.map((path, i) => (
+        <path
+          key={i}
+          d={path.d}
+          stroke={path.color}
+          strokeWidth={path.w}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
     </svg>
   );
 }

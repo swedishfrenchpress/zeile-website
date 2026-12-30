@@ -1,10 +1,10 @@
-import { Subpage, SubpageSection } from "@/components/subpage";
+import { Subpage } from "@/components/subpage";
 import { CopyEmail } from "@/components/ui/copy-email";
 import { siteConfig } from "@/lib/config";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact · zeile",
+  title: "zeile: contact",
   description:
     "Questions, bugs, or just saying hi: how to reach the person behind zeile.",
   alternates: { canonical: "/contact" },
@@ -13,24 +13,17 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <Subpage
-      title="Get in touch"
+      title="Say hi."
       intro={
         <p>
-          Have a question, found a bug, or just want to say hi? I&rsquo;d love
-          to hear from you.
-        </p>
-      }
-    >
-      <SubpageSection heading="Say hi">
-        <p>
-          Reach me directly at{" "}
+          Found a bug, have a question, or just want to talk? Write to me at{" "}
           <CopyEmail
             email={siteConfig.links.email}
             className="text-foreground underline decoration-primary decoration-2 underline-offset-4 transition-colors hover:text-primary"
           />{" "}
           and I&rsquo;ll get back to you.
         </p>
-      </SubpageSection>
-    </Subpage>
+      }
+    />
   );
 }

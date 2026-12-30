@@ -3,12 +3,9 @@ import { Header } from "@/components/sections/header";
 import { Hero } from "@/components/sections/hero";
 import { FAQ } from "@/components/sections/faq";
 import { Footer } from "@/components/sections/footer";
-import { siteConfig } from "@/lib/config";
 
-const FeatureHighlight = dynamic(() =>
-  import("@/components/sections/feature-highlight").then(
-    (m) => m.FeatureHighlight
-  )
+const Widget = dynamic(() =>
+  import("@/components/sections/widget").then((m) => m.Widget)
 );
 const Pairing = dynamic(() =>
   import("@/components/sections/pairing").then((m) => m.Pairing)
@@ -23,15 +20,10 @@ const FinalCta = dynamic(() =>
 export default function Home() {
   return (
     <>
-      <Header />
+      <Header ctaAfter="hero-download" />
       <main>
         <Hero />
-        <FeatureHighlight
-          id="features"
-          feature={siteConfig.featureHighlight[0]}
-          layoutIndex={0}
-          className="pt-[var(--section-y-tight)] pb-0"
-        />
+        <Widget />
         <Pairing />
         <MadeForTwo />
         <FAQ />

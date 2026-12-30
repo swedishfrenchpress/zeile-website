@@ -18,10 +18,12 @@ Tailwind v4 (CSS-first config — no tailwind.config.js; all tokens live in
 ## Brand rules (non-negotiable — from the app's DESIGN.md)
 
 - **One Rose Rule**: zeile Rose (`--rose`, #D63864 light / #FB5481 dark) is
-  the ONLY accent. Decorative doodles use the ink palette; never rose.
-- **Anti-glass**: surfaces are opaque note paper (`note-surface` utility) +
-  one soft shadow + a rose glow. The pairing code chip is the only
-  translucent element.
+  the ONLY accent.
+- **Anti-glass**: surfaces are opaque note paper with one soft shadow. The
+  pairing code chip is the only translucent element.
+- **Plain ground**: the page is one flat color. No gradient washes, blurred
+  glows, grain, or decorative icons scattered in the margins. The real
+  drawings are the decoration, so nothing should compete with them.
 - **Rounded voice**: display type is Nunito (stand-in for SF Rounded),
   sentence case with a period — never uppercase. Body is the system stack.
 - **Drawings only**: since app 1.2 a drawing is the only thing you send. No
@@ -34,16 +36,21 @@ Tailwind v4 (CSS-first config — no tailwind.config.js; all tokens live in
   because iCloud uses them for delivery. No crypto jargon.
 - **iPhone and iPad**: the app supports both. Never write "iPhone-only".
 - **No em dashes** in user-visible copy. Use a full stop, comma, or colon.
+  No middle dots as separators and no arrows either.
 
 ## Architecture notes
 
-- All copy lives in `src/lib/config.tsx`. `APP_STORE_URL` is a placeholder
-  ("#") until launch — swap that one constant.
-- The parallax background system: `src/lib/doodles.ts` (placements) +
-  `src/components/paper/` (SVG marks, field, scroll provider). One global
-  scroll MotionValue, no per-element listeners, reduced-motion gated.
-- CSS mockups of the app live in `src/components/mockups/`. Real simulator
-  screenshots drop into `public/images/screens/` (filenames are printed by
-  the placeholders); flip `ready: true` in config when they land.
-- Every animation must be `useReducedMotion`-gated; globals.css also has a
-  belt-and-braces reduced-motion kill-switch.
+- All copy lives in `src/lib/config.tsx`. If `APP_STORE_URL` changes,
+  regenerate the QR path in `src/components/ui/app-store-qr.tsx`.
+- Recordings and mockups of the app live in `src/components/mockups/`. Real
+  captures go in `public/images/screens/` and `public/videos/`; the drawings
+  on the Made for two wall are in `public/images/wall/`.
+- Sections do not fade or blur in on scroll. Motion is kept for moments that
+  explain something: the drawing landing on the widget, the two phones coming
+  together, the visitor's own drawing landing.
+- On the home page the header's download button stays hidden while the hero's
+  is on screen (`ctaAfter`), so there is one to choose at a time.
+- Every animation must be `useReducedMotion`-gated; globals.css also
+  stops CSS movement for reduced motion, keeping color and opacity fades.
+- Animate `transform` as one full string, not framer-motion's `x`/`y`/`scale`/
+  `rotate` shorthands: in version 11 those run on the main thread.

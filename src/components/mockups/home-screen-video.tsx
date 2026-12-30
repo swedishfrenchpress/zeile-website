@@ -20,19 +20,12 @@ export interface HomeScreenVideoConfig {
   dark: HomeScreenVideoSource;
   /** first-frame still shown before playback (light theme) */
   poster: string;
-  /** first-frame still (dark theme); falls back to `poster` */
-  posterDark?: string;
-}
-
-interface HomeScreenVideoProps extends HomeScreenVideoConfig {
-  /**
-   * "in-view-once": play once when scrolled into view, replay on re-enter.
-   * "loop": native muted autoplay + loop.
-   */
-  playMode?: "in-view-once" | "loop";
-  /** description of the recording — the wrapper carries role="img" */
-  ariaLabel: string;
-  className?: string;
+  posterDark: string;
+  /** last-frame stills, the whole story for reduced motion */
+  finalPoster: string;
+  finalPosterDark: string;
+  /** description of the recording; the wrapper carries role="img" */
+  alt: string;
 }
 
 const MEDIA_CLASS = "h-full w-full select-none object-cover object-top";
@@ -43,28 +36,27 @@ const PLAYBACK_RATE = 2;
 function ThemedVideo({
   source,
   poster,
-  playMode,
-  className,
+  finalPoster,
+  played,
+  onPlayed,
 }: {
   source: HomeScreenVideoSource;
   poster: string;
-  playMode: "in-view-once" | "loop";
-  className?: string;
+  finalPoster: string;
+  played: boolean;
+  onPlayed: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // iPhones in Low Power Mode refuse autoplay; show the widget already in place
+  const [blocked, setBlocked] = useState(false);
+  // mounted after it already played (someone switched theme): rest on the end
+  const [alreadyPlayed] = useState(played);
 
   useEffect(() => {
     const v = ref.current;
-    if (!v) return;
+    if (!v || alreadyPlayed) return;
 
-    // defaultPlaybackRate covers native loop autoplay; playbackRate covers the
-    // in-view-once path (and any clip already playing). Both are set because
-    // there is no HTML attribute for playback speed.
-    v.defaultPlaybackRate = PLAYBACK_RATE;
-    v.playbackRate = PLAYBACK_RATE;
-
-    if (playMode !== "in-view-once") return;
     v.muted = true; // Safari autoplay policy: belt-and-braces alongside the attr
 
     // Only the active theme's clip is mounted. The observer keeps preload="none"
@@ -75,7 +67,11 @@ function ThemedVideo({
         if (entry.isIntersecting) {
           v.currentTime = 0;
           v.playbackRate = PLAYBACK_RATE;
-          v.play().catch(() => {});
+          v.play().catch((error: unknown) => {
+            // scrolling away mid-load also rejects; only a refusal counts
+            if (error instanceof DOMException && error.name === "NotAllowedError")
+              setBlocked(true);
+          });
         } else {
           v.pause();
           v.currentTime = 0;
@@ -84,13 +80,20 @@ function ThemedVideo({
       { threshold: 0.5 }
     );
     io.observe(v);
-    return () => io.disconnect();
-  }, [playMode]);
+
+    // It explains one thing, once. After that it rests on the last frame.
+    const stopWatching = () => io.disconnect();
+    v.addEventListener("ended", stopWatching);
+    return () => {
+      io.disconnect();
+      v.removeEventListener("ended", stopWatching);
+    };
+  }, [alreadyPlayed]);
 
   return (
     <>
       <Image
-        src={poster}
+        src={blocked || alreadyPlayed ? finalPoster : poster}
         alt=""
         width={1320}
         height={2868}
@@ -104,13 +107,12 @@ function ThemedVideo({
       />
       <video
         ref={ref}
-        className={cn(MEDIA_CLASS, className)}
+        className={MEDIA_CLASS}
         muted
         playsInline
         preload="none"
-        autoPlay={playMode === "loop"}
-        loop={playMode === "loop"}
         onPlaying={() => setIsPlaying(true)}
+        onEnded={onPlayed}
         aria-hidden
         tabIndex={-1}
         draggable={false}
@@ -127,18 +129,20 @@ function ThemedVideo({
 /**
  * The zeile widget being added to a real iPhone Home Screen — a screen recording
  * that mounts only the light-mode or dark-mode capture matching the site theme.
- * Reduced-motion callers render <HomeScreenWidget> instead of this.
+ * Reduced motion gets the last frame, with the widget already in place.
  */
 export function HomeScreenVideo({
   light,
   dark,
   poster,
   posterDark,
-  playMode = "in-view-once",
-  ariaLabel,
-  className,
-}: HomeScreenVideoProps) {
+  finalPoster,
+  finalPosterDark,
+  alt,
+  reduceMotion,
+}: HomeScreenVideoConfig & { reduceMotion: boolean }) {
   const { resolvedTheme } = useTheme();
+  const [played, setPlayed] = useState(false);
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -153,19 +157,16 @@ export function HomeScreenVideo({
   return (
     <div
       role="img"
-      aria-label={ariaLabel}
+      aria-label={alt}
       // Full iPhone screen capture (1320×2868) so the whole add-widget flow stays
       // visible — the "Add Widget" button sits near the bottom of the sheet. The
       // frame's aspect matches the capture, so object-cover never letterboxes.
-      className={cn(
-        "relative aspect-[1320/2868] w-full max-w-[300px] overflow-hidden rounded-[40px] border border-border bg-background shadow-[var(--paper-shadow)]",
-        className
-      )}
+      className="relative aspect-[1320/2868] w-full max-w-[300px] overflow-hidden rounded-[40px] border border-border bg-background shadow-[var(--paper-shadow)]"
     >
-      {!theme ? (
+      {reduceMotion || !theme ? (
         <>
           <Image
-            src={poster}
+            src={reduceMotion ? finalPoster : poster}
             alt=""
             width={1320}
             height={2868}
@@ -174,7 +175,7 @@ export function HomeScreenVideo({
             draggable={false}
           />
           <Image
-            src={posterDark ?? poster}
+            src={reduceMotion ? finalPosterDark : posterDark}
             alt=""
             width={1320}
             height={2868}
@@ -187,8 +188,10 @@ export function HomeScreenVideo({
         <ThemedVideo
           key={theme}
           source={theme === "dark" ? dark : light}
-          poster={theme === "dark" ? (posterDark ?? poster) : poster}
-          playMode={playMode}
+          poster={theme === "dark" ? posterDark : poster}
+          finalPoster={theme === "dark" ? finalPosterDark : finalPoster}
+          played={played}
+          onPlayed={() => setPlayed(true)}
         />
       )}
     </div>

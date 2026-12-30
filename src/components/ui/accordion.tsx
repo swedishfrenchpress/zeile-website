@@ -23,7 +23,7 @@ export function AccordionItem({
     >
       <summary
         className={cn(
-          "flex cursor-pointer list-none items-center justify-between gap-6 py-6 type-subhead text-foreground transition-colors hover:text-foreground/80",
+          "flex cursor-pointer list-none items-center justify-between gap-6 py-5 type-subhead text-foreground transition-colors hover:text-foreground/80",
           "[&::-webkit-details-marker]:hidden"
         )}
       >
@@ -41,11 +41,11 @@ export function AccordionItem({
           <path d="M2.6 8.3 C6 7.8 10 8.1 13.5 7.8" />
           <path
             d="M8.1 2.6 C7.8 6.1 8.1 9.9 8.2 13.4"
-            className="origin-center transition-[opacity,transform] duration-200 ease-out group-open:rotate-90 group-open:opacity-0 motion-reduce:transition-none"
+            className="origin-center transition-[opacity,transform] duration-200 ease-out-quart group-open:rotate-90 group-open:opacity-0 motion-reduce:transition-none"
           />
         </svg>
       </summary>
-      <div className="max-w-[48ch] pb-6 type-body-lg text-foreground/70">
+      <div className="max-w-[56ch] pb-6 type-body-lg text-foreground/75">
         {children}
       </div>
     </details>

@@ -17,7 +17,7 @@ export interface DrawingVideoConfig {
 export function DrawingVideo({
   video,
   theme,
-  reduceMotion,
+  still,
   playbackRate = 1,
   onEnded,
   onPlaybackUnavailable,
@@ -25,7 +25,8 @@ export function DrawingVideo({
 }: {
   video: DrawingVideoConfig;
   theme?: "light" | "dark";
-  reduceMotion: boolean;
+  /** skip playback and show the last frame */
+  still: boolean;
   playbackRate?: number;
   onEnded?: () => void;
   onPlaybackUnavailable?: () => void;
@@ -33,23 +34,28 @@ export function DrawingVideo({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playingSource, setPlayingSource] = useState<string | null>(null);
+  // iPhones in Low Power Mode refuse autoplay; show the finished drawing then,
+  // so it still matches the widget beside it
+  const [blocked, setBlocked] = useState(false);
   const notifyPlaybackUnavailable = useEffectEvent(() => {
+    setBlocked(true);
     onPlaybackUnavailable?.();
   });
 
   useEffect(() => {
     const videoElement = videoRef.current;
-    if (!videoElement || reduceMotion || !theme) return;
+    if (!videoElement || still || !theme) return;
 
     videoElement.defaultPlaybackRate = playbackRate;
     videoElement.playbackRate = playbackRate;
     videoElement.play().catch(notifyPlaybackUnavailable);
-  }, [playbackRate, reduceMotion, theme]);
+  }, [playbackRate, still, theme]);
 
   const source = theme === "dark" ? video.dark : video.light;
-  const poster = theme === "dark" ? video.posterDark : video.poster;
   const finalPoster =
     theme === "dark" ? video.finalPosterDark : video.finalPoster;
+  const firstPoster = theme === "dark" ? video.posterDark : video.poster;
+  const poster = blocked ? finalPoster : firstPoster;
   const imageSizes = "(min-width: 1024px) 310px, (min-width: 640px) 270px, 250px";
 
   return (
@@ -61,17 +67,18 @@ export function DrawingVideo({
         className
       )}
     >
-      {reduceMotion && theme ? (
+      {still && theme ? (
         <Image
           src={finalPoster}
           alt=""
           width={498}
           height={1080}
           sizes={imageSizes}
+          loading="eager"
           className="h-full w-full object-cover"
           draggable={false}
         />
-      ) : reduceMotion ? (
+      ) : still ? (
         <>
           <Image
             src={video.finalPoster}
@@ -79,6 +86,7 @@ export function DrawingVideo({
             width={498}
             height={1080}
             sizes={imageSizes}
+            loading="eager"
             className="h-full w-full object-cover dark:hidden"
             draggable={false}
           />
@@ -88,6 +96,7 @@ export function DrawingVideo({
             width={498}
             height={1080}
             sizes={imageSizes}
+            loading="eager"
             className="hidden h-full w-full object-cover dark:block"
             draggable={false}
           />
@@ -100,6 +109,7 @@ export function DrawingVideo({
             width={498}
             height={1080}
             sizes={imageSizes}
+            loading="eager"
             className="h-full w-full object-cover dark:hidden"
             draggable={false}
           />
@@ -109,6 +119,7 @@ export function DrawingVideo({
             width={498}
             height={1080}
             sizes={imageSizes}
+            loading="eager"
             className="hidden h-full w-full object-cover dark:block"
             draggable={false}
           />
@@ -121,6 +132,7 @@ export function DrawingVideo({
             width={498}
             height={1080}
             sizes={imageSizes}
+            loading="eager"
             className={cn(
               "pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-200",
               playingSource === source.src && "opacity-0"
@@ -136,7 +148,10 @@ export function DrawingVideo({
             autoPlay
             onPlaying={() => setPlayingSource(source.src)}
             onEnded={onEnded}
-            onError={() => onPlaybackUnavailable?.()}
+            onError={() => {
+              setBlocked(true);
+              onPlaybackUnavailable?.();
+            }}
             aria-hidden
             tabIndex={-1}
           >

@@ -5,31 +5,25 @@ import type { ReactNode } from "react";
 interface SubpageProps {
   title: string;
   intro?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** Shared shell for the quiet pages (privacy, contact): site header, a
- *  rose-ambient masthead, a narrow prose column, site footer. */
+ *  narrow prose column, site footer. */
 export function Subpage({ title, intro, children }: SubpageProps) {
   return (
     <>
       <Header />
-      <main className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-96"
-          style={{
-            background:
-              "radial-gradient(64% 60% at 50% 0%, var(--rose-wash), transparent 72%)",
-          }}
-        />
-        <div className="container-page relative z-10 px-6 pb-[var(--section-y-base)] pt-[var(--section-y-tight)] lg:px-10">
+      <main>
+        <div className="container-page px-6 pb-[var(--section-y-base)] pt-[var(--section-y-tight)] lg:px-10">
           <div className="mx-auto max-w-[34rem]">
             <h1 className="type-display-2 text-foreground">{title}</h1>
             {intro && (
               <div className="mt-6 type-lead text-foreground/75">{intro}</div>
             )}
-            <div className="mt-12 flex flex-col gap-10">{children}</div>
+            {children && (
+              <div className="mt-12 flex flex-col gap-10">{children}</div>
+            )}
           </div>
         </div>
       </main>
